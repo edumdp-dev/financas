@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Chosen Palette: PicPay Green Theme -->
     <!-- Application Structure Plan: A single-page dashboard structure was chosen for optimal user experience. The layout features a main navigation sidebar to select a specific career area, a central content area to display detailed information about the selected career, and a comparative analysis section with interactive charts. This structure allows users to either deep-dive into a single area or compare multiple areas across key metrics like salary, work-life balance, and entry difficulty. The user flow is designed to be intuitive: select a career to see its full profile, or use the comparison tools to see how it stacks up against others. This non-linear exploration path is superior to a simple report format, as it empowers users to access the information that is most relevant to their decision-making process. -->
-    <!-- Visualization & Content Choices: 
+    <!-- Visualization & Content Choices: 
         - Report Info: Remuneration data across seniority levels. -> Goal: Compare earning potential and compensation structure. -> Viz/Presentation: Interactive Stacked Bar Chart (Chart.js). -> Interaction: Users can select a seniority level to update the chart, which shows a direct comparison of annual base salary and annual bonus. -> Justification: A stacked bar chart clearly visualizes the composition of total compensation, allowing users to understand the importance of variable pay in each area.
         - Report Info: Work-life balance (avg. weekly hours) and entry difficulty. -> Goal: Compare qualitative/quantitative lifestyle and competition factors. -> Viz/Presentation: Interactive Radar Chart (Chart.js). -> Interaction: Users can select career areas to see their "profiles" on the radar chart, instantly showing trade-offs between competitiveness, hours, and earning potential. -> Justification: A radar chart is excellent for visualizing multi-variate data and comparing the overall "shape" or profile of different options.
         - Report Info: Detailed descriptions, skills, target schools, exit opportunities. -> Goal: Inform and provide in-depth understanding. -> Viz/Presentation: Dynamic HTML Content Blocks. -> Interaction: Content in the main view changes based on the career selected from the sidebar navigation. Key skills or terms are highlighted. -> Justification: This provides a clean and focused view, preventing information overload and allowing the user to absorb details about one area at a time.
@@ -58,6 +58,33 @@
         .text-picpay-green { color: #22C762; }
         .border-picpay-green { border-color: #22C762; }
         .ring-picpay-green { --tw-ring-color: #22C762; }
+        
+        .difficulty-badge {
+            display: inline-block;
+            padding: 0.25em 0.6em;
+            font-size: .85em;
+            font-weight: 600;
+            border-radius: 9999px;
+        }
+        .difficulty-moderado { background-color: #d1fae5; color: #065f46; }
+        .difficulty-moderado-a-alto { background-color: #fef3c7; color: #92400e; }
+        .difficulty-muito-alto { background-color: #fee2e2; color: #991b1b; }
+        .difficulty-extremamente-alto { background-color: #e5e5e5; color: #171717; }
+        
+        .info-tag {
+            display: inline-block;
+            background-color: #e0f2fe;
+            color: #0c4a6e;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            margin: 2px;
+        }
+
+        .comparison-card {
+          border-left-width: 4px;
+        }
+        
     </style>
 </head>
 <body class="antialiased">
@@ -66,6 +93,10 @@
             <h1 class="text-xl lg:text-2xl font-bold text-gray-800 mb-2">Carreiras em</h1>
             <h2 class="text-2xl lg:text-3xl font-bold text-picpay-green mb-6">Mercado Financeiro</h2>
             <nav id="career-nav" class="space-y-2">
+                 <a href="#" id="overview-btn" class="nav-item flex items-center text-gray-700 px-4 py-2 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors duration-200 active">
+                    <span class="mr-3">🏠</span> <span>Visão Geral</span>
+                </a>
+                <hr class="my-3"/>
             </nav>
         </aside>
 
@@ -104,6 +135,21 @@
                         </div>
                     </div>
                 </section>
+
+                 <section id="dual-comparison-section" class="my-12">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">Comparativo Lado a Lado</h2>
+                    <div class="bg-white rounded-2xl p-6 shadow-md">
+                        <div class="flex flex-col md:flex-row gap-4 justify-center items-center mb-6">
+                             <select id="compare-select-1" class="w-full md:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 ring-picpay-green"></select>
+                             <span class="font-bold text-gray-500">vs</span>
+                             <select id="compare-select-2" class="w-full md:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 ring-picpay-green"></select>
+                             <button id="compare-btn" class="bg-picpay-green text-white font-semibold px-6 py-2 rounded-lg hover:bg-green-700 transition-colors">Comparar</button>
+                        </div>
+                        <div id="dual-comparison-results" class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-4">
+                        </div>
+                    </div>
+                </section>
+
 
                 <section id="details-section" class="hidden">
                 </section>
@@ -289,16 +335,31 @@ document.addEventListener('DOMContentLoaded', function() {
     const contentArea = document.getElementById('details-section');
     const welcomeSection = document.getElementById('welcome-section');
     const comparisonSection = document.getElementById('comparison-section');
+    const dualComparisonSection = document.getElementById('dual-comparison-section');
+    const overviewBtn = document.getElementById('overview-btn');
     let salaryChart, profileChart;
 
-    function formatCurrency(value, type) {
-        if (type === 'monthly') {
-            return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + '/mês';
+    function formatLargeNumber(value) {
+        if (value >= 1000000) {
+            return 'R$ ' + (value / 1000000).toFixed(1).replace('.', ',') + 'M';
         }
-        return (value / 1000).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 }).replace("R$", "R$ ") + "k/ano";
+        if (value >= 1000) {
+            return 'R$ ' + (value / 1000).toFixed(0) + 'k';
+        }
+        return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+    
+    function getDifficultyBadge(difficulty) {
+        const normalized = difficulty.toLowerCase().replace(/ /g, '-').replace('ã', 'a');
+        return `<span class="difficulty-badge difficulty-${normalized}">${difficulty}</span>`;
     }
 
     function createDetailsHTML(data) {
+        const formatList = (text) => `
+            <ul class="list-disc list-inside text-gray-600 space-y-1 mt-2">
+                ${text.split('. ').filter(s => s.trim()).map(item => `<li>${item.trim()}</li>`).join('')}
+            </ul>`;
+
         return `
             <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center"><span class="text-4xl mr-4">${data.icon}</span> ${data.name}</h2>
             
@@ -311,14 +372,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="bg-white p-6 rounded-2xl shadow-md">
                     <h3 class="text-xl font-semibold text-gray-800 mb-3 border-b-2 border-gray-200 pb-2">🎓 Formação Recomendada</h3>
                     <p class="text-gray-600"><strong class="font-semibold">Cursos:</strong> ${data.education.courses}</p>
-                    <p class="text-gray-600"><strong class="font-semibold">Universidades Alvo:</strong> ${data.education.schools}</p>
+                    <p class="text-gray-600 mt-2"><strong class="font-semibold">Universidades Alvo:</strong></br> ${data.education.schools.split(', ').map(s => `<span class="info-tag">${s.trim()}</span>`).join('')}</p>
                 </div>
                 
                 <div class="bg-white p-6 rounded-2xl shadow-md">
                     <h3 class="text-xl font-semibold text-gray-800 mb-3 border-b-2 border-gray-200 pb-2">🚧 Dificuldade e Competitividade</h3>
-                     <p class="text-gray-600"><strong class="font-semibold">Nível de Entrada:</strong> ${data.entry.difficulty}</p>
-                    <p class="text-gray-600"><strong class="font-semibold">Perfil Procurado:</strong> ${data.entry.profile}</p>
-                    <p class="text-gray-600"><strong class="font-semibold">Certificações Chave:</strong> ${data.entry.certifications}</p>
+                     <p class="text-gray-600 mb-2"><strong class="font-semibold">Nível de Entrada:</strong> ${getDifficultyBadge(data.entry.difficulty)}</p>
+                    <p class="text-gray-600"><strong class="font-semibold">Perfil Procurado:</strong></p>
+                    ${formatList(data.entry.profile)}
+                    <p class="text-gray-600 mt-3"><strong class="font-semibold">Certificações Chave:</strong> ${data.entry.certifications.split(', ').map(s => `<span class="info-tag bg-green-100 text-green-800">${s.trim()}</span>`).join('')}</p>
                 </div>
                 
                 <div class="bg-white p-6 rounded-2xl shadow-md">
@@ -328,8 +390,8 @@ document.addEventListener('DOMContentLoaded', function() {
                             <li>
                                 <strong class="font-semibold text-gray-700">${s.level}:</strong>
                                 <div class="text-sm text-gray-600 ml-2">
-                                    <p><strong>Salário:</strong> ${formatCurrency(s.base_monthly.min, 'monthly')} - ${formatCurrency(s.base_monthly.max, 'monthly')}</p>
-                                    <p><strong>Bônus:</strong> ${formatCurrency(s.bonus_annual.min, 'annual')} - ${formatCurrency(s.bonus_annual.max, 'annual')}</p>
+                                     <p><strong>Salário:</strong> ${s.base_monthly.min.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} - ${s.base_monthly.max.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}/mês</p>
+                                     <p><strong>Bônus:</strong> ${formatLargeNumber(s.bonus_annual.min)} - ${formatLargeNumber(s.bonus_annual.max)}/ano</p>
                                 </div>
                             </li>`).join('')}
                     </ul>
@@ -344,11 +406,21 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="bg-white p-6 rounded-2xl shadow-md">
                     <h3 class="text-xl font-semibold text-gray-800 mb-3 border-b-2 border-gray-200 pb-2">🚀 Trajetória e Oportunidades</h3>
                     <p class="text-gray-600"><strong class="font-semibold">Progressão de Carreira:</strong> ${data.career.path}</p>
-                    <p class="text-gray-600"><strong class="font-semibold">Oportunidades de Saída:</strong> ${data.career.exits}</p>
+                    <p class="text-gray-600 mt-2"><strong class="font-semibold">Oportunidades de Saída:</strong></br> ${data.career.exits.split(', ').map(s => `<span class="info-tag">${s.trim()}</span>`).join('')}</p>
                 </div>
             </div>
         `;
     }
+
+    overviewBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+        overviewBtn.classList.add('active');
+        welcomeSection.classList.remove('hidden');
+        comparisonSection.classList.remove('hidden');
+        dualComparisonSection.classList.remove('hidden');
+        contentArea.classList.add('hidden');
+    });
     
     Object.values(careerData).forEach(career => {
         const link = document.createElement('a');
@@ -364,6 +436,7 @@ document.addEventListener('DOMContentLoaded', function() {
             link.classList.add('active');
             welcomeSection.classList.add('hidden');
             comparisonSection.classList.add('hidden');
+            dualComparisonSection.classList.add('hidden');
             contentArea.innerHTML = createDetailsHTML(career);
             contentArea.classList.remove('hidden');
             window.scrollTo(0, 0);
@@ -384,11 +457,11 @@ document.addEventListener('DOMContentLoaded', function() {
         
         const baseData = Object.values(careerData).map(c => {
             const levelData = c.salary[selectedSeniorityIndex];
-            return [levelData.base_monthly.min * 12, levelData.base_monthly.max * 12];
+            return levelData.base_monthly.max * 12; 
         });
         const bonusData = Object.values(careerData).map(c => {
             const levelData = c.salary[selectedSeniorityIndex];
-            return [levelData.bonus_annual.min, levelData.bonus_annual.max];
+            return levelData.bonus_annual.max;
         });
 
         salaryChart.data.labels = labels;
@@ -404,15 +477,13 @@ document.addEventListener('DOMContentLoaded', function() {
             data: {
                 labels: [],
                 datasets: [{
-                    label: 'Salário Base Anual',
+                    label: 'Salário Base Anual (Max)',
                     data: [],
                     backgroundColor: picpayPalette.darkGray,
-                    borderSkipped: false,
                 }, {
-                    label: 'Bônus Anual',
+                    label: 'Bônus Anual (Max)',
                     data: [],
                     backgroundColor: picpayPalette.green,
-                    borderSkipped: false,
                 }]
             },
             options: {
@@ -422,21 +493,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 scales: {
                     x: {
                         stacked: true,
-                        ticks: {
-                           callback: (value) => (value / 1000) + 'k'
-                        }
+                        ticks: { callback: (value) => formatLargeNumber(value) }
                     },
-                    y: {
-                        stacked: true
-                    }
+                    y: { stacked: true }
                 },
                 plugins: {
                     tooltip: {
                         callbacks: {
                             label: function(context) {
                                 const datasetLabel = context.dataset.label || '';
-                                const raw = context.raw;
-                                return `${datasetLabel}: ${formatCurrency(raw[0], 'annual')} - ${formatCurrency(raw[1], 'annual')}`;
+                                const value = context.raw;
+                                return `${datasetLabel}: ${formatLargeNumber(value)}`;
                             }
                         }
                     },
@@ -454,16 +521,39 @@ document.addEventListener('DOMContentLoaded', function() {
         const checkboxesContainer = document.getElementById('profile-checkboxes');
         
         const chartColors = ['#22C762', '#333333', '#00A4C9', '#F27D16', '#8E44AD', '#2C3E50', '#7F8C8D', '#C0392B', '#27AE60', '#2980B9', '#F39C12', '#D35400'];
-
         const difficultyMapping = { "Moderado": 1, "Moderado a Alto": 2, "Muito Alto": 3, "Extremamente Alto": 4 };
+
+        const allData = Object.values(careerData);
+        const metrics = {
+            difficulty: allData.map(d => difficultyMapping[d.entry.difficulty]),
+            hours: allData.map(d => parseInt(d.culture.hours.split('-')[0])),
+            salary: allData.map(d => d.salary[0].base_monthly.max * 12 + d.salary[0].bonus_annual.max)
+        };
+        
+        const ranges = {
+            difficulty: { min: Math.min(...metrics.difficulty), max: Math.max(...metrics.difficulty) },
+            hours: { min: Math.min(...metrics.hours), max: Math.max(...metrics.hours) },
+            salary: { min: Math.min(...metrics.salary), max: Math.max(...metrics.salary) }
+        };
+
+        const normalize = (value, type) => {
+            // Invert hours so more hours = lower score
+            if (type === 'hours') {
+                return 10 - ((value - ranges.hours.min) / (ranges.hours.max - ranges.hours.min) * 10);
+            }
+            // Invert difficulty so higher difficulty = lower score
+             if (type === 'difficulty') {
+                return 10 - ((value - ranges.difficulty.min) / (ranges.difficulty.max - ranges.difficulty.min) * 10);
+            }
+            return (value - ranges[type].min) / (ranges[type].max - ranges[type].min) * 10;
+        };
 
         const getChartData = (careerId) => {
             const data = careerData[careerId];
-            const difficulty = difficultyMapping[data.entry.difficulty] || 0;
-            const hours = parseInt(data.culture.hours.split('-')[0]); 
-            const salaryData = data.salary[0];
-            const totalComp = salaryData.base_monthly.max * 12 + salaryData.bonus_annual.max;
-            return [difficulty, hours, totalComp];
+            const difficulty = normalize(difficultyMapping[data.entry.difficulty], 'difficulty');
+            const workLife = normalize(parseInt(data.culture.hours.split('-')[0]), 'hours'); 
+            const totalComp = normalize(data.salary[0].base_monthly.max * 12 + data.salary[0].bonus_annual.max, 'salary');
+            return [difficulty, workLife, totalComp];
         };
 
         const createDataset = (careerId, index) => ({
@@ -477,13 +567,13 @@ document.addEventListener('DOMContentLoaded', function() {
         profileChart = new Chart(ctx, {
             type: 'radar',
             data: {
-                labels: ['Dificuldade de Entrada', 'Carga Horária (min)', 'Remuneração Total Potencial (Jr)'],
+                labels: ['Facilidade de Entrada', 'Work-Life Balance', 'Remuneração Potencial (Jr)'],
                 datasets: []
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                scales: { r: { suggestedMin: 0, ticks: { display: false }, pointLabels: { font: { size: 12 } } } },
+                scales: { r: { min: 0, max: 10, ticks: { display: false }, pointLabels: { font: { size: 12 } } } },
                 plugins: { legend: { position: 'top' } }
             }
         });
@@ -517,10 +607,88 @@ document.addEventListener('DOMContentLoaded', function() {
         updateProfileChart();
     }
     
+    // Dual Comparison Feature
+    function setupDualComparison() {
+        const select1 = document.getElementById('compare-select-1');
+        const select2 = document.getElementById('compare-select-2');
+        const compareBtn = document.getElementById('compare-btn');
+        const resultsContainer = document.getElementById('dual-comparison-results');
+
+        const optionsHTML = Object.values(careerData)
+            .map(c => `<option value="${c.id}">${c.name}</option>`)
+            .join('');
+        
+        select1.innerHTML = optionsHTML;
+        select2.innerHTML = optionsHTML;
+        select1.value = 'ib';
+        select2.value = 'pe';
+
+        compareBtn.addEventListener('click', () => {
+            const id1 = select1.value;
+            const id2 = select2.value;
+            if (id1 === id2) {
+                resultsContainer.innerHTML = `<p class="text-center col-span-2 text-red-600">Por favor, selecione duas carreiras diferentes para comparar.</p>`;
+                return;
+            }
+            resultsContainer.innerHTML = createDualComparisonHTML(id1) + createDualComparisonHTML(id2);
+        });
+        
+        // Initial comparison
+        compareBtn.click();
+    }
+    
+    function createDualComparisonHTML(careerId) {
+        const data = careerData[careerId];
+        const avgHours = 65;
+        const avgSalary = 250000;
+        const avgDifficulty = 3;
+
+        const pros = [];
+        const cons = [];
+
+        // Salary
+        const juniorTotalComp = data.salary[0].base_monthly.max * 12 + data.salary[0].bonus_annual.max;
+        if(juniorTotalComp > avgSalary) pros.push(`Remuneração júnior acima da média (${formatLargeNumber(juniorTotalComp)}/ano).`);
+        else cons.push(`Remuneração júnior abaixo da média.`);
+        
+        // Hours (Work-Life)
+        const minHours = parseInt(data.culture.hours.split('-')[0]);
+        if(minHours < avgHours) pros.push(`Carga horária mais favorável (a partir de ${minHours}h/semana).`);
+        else cons.push(`Alta carga horária (a partir de ${minHours}h/semana).`);
+
+        // Entry Difficulty
+        const difficultyScore = {"Moderado": 1, "Moderado a Alto": 2, "Muito Alto": 3, "Extremamente Alto": 4}[data.entry.difficulty];
+        if (difficultyScore < avgDifficulty) pros.push(`Entrada relativamente mais acessível.`);
+        else cons.push(`Barreira de entrada elevada.`);
+
+        // Exit Opportunities
+        if(data.career.exits.toLowerCase().includes('private equity') || data.career.exits.toLowerCase().includes('venture capital')) {
+            pros.push('Excelentes "exit opportunities" para o buy-side.');
+        }
+
+        const createList = (items, icon) => `
+            <ul class="space-y-2 mt-2">
+                ${items.map(item => `<li class="flex items-start"><span class="mr-2">${icon}</span><span>${item}</span></li>`).join('')}
+            </ul>`;
+
+        return `
+            <div class="comparison-card border-l-picpay-green p-4 bg-gray-50 rounded-r-lg">
+                <h4 class="text-xl font-bold text-gray-800">${data.icon} ${data.name}</h4>
+                <div class="mt-4">
+                    <h5 class="font-semibold text-green-700">Pontos Fortes</h5>
+                    ${createList(pros, '✅')}
+                </div>
+                <div class="mt-4">
+                    <h5 class="font-semibold text-red-700">Pontos de Atenção</h5>
+                    ${createList(cons, '⚠️')}
+                </div>
+            </div>`;
+    }
+
     renderSalaryChart();
     renderProfileChart();
+    setupDualComparison();
 });
 </script>
 </body>
 </html>
-
