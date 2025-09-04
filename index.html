@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia de Carreiras no Mercado Financeiro - Brasil</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: PicPay Green Theme -->
+    <!-- Application Structure Plan: A single-page dashboard structure was chosen for optimal user experience. The layout features a main navigation sidebar to select a specific career area, a central content area to display detailed information about the selected career, and a comparative analysis section with interactive charts. This structure allows users to either deep-dive into a single area or compare multiple areas across key metrics like salary, work-life balance, and entry difficulty. The user flow is designed to be intuitive: select a career to see its full profile, or use the comparison tools to see how it stacks up against others. This non-linear exploration path is superior to a simple report format, as it empowers users to access the information that is most relevant to their decision-making process. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Remuneration data across seniority levels. -> Goal: Compare earning potential and compensation structure. -> Viz/Presentation: Interactive Stacked Bar Chart (Chart.js). -> Interaction: Users can select a seniority level to update the chart, which shows a direct comparison of annual base salary and annual bonus. -> Justification: A stacked bar chart clearly visualizes the composition of total compensation, allowing users to understand the importance of variable pay in each area.
+        - Report Info: Work-life balance (avg. weekly hours) and entry difficulty. -> Goal: Compare qualitative/quantitative lifestyle and competition factors. -> Viz/Presentation: Interactive Radar Chart (Chart.js). -> Interaction: Users can select career areas to see their "profiles" on the radar chart, instantly showing trade-offs between competitiveness, hours, and earning potential. -> Justification: A radar chart is excellent for visualizing multi-variate data and comparing the overall "shape" or profile of different options.
+        - Report Info: Detailed descriptions, skills, target schools, exit opportunities. -> Goal: Inform and provide in-depth understanding. -> Viz/Presentation: Dynamic HTML Content Blocks. -> Interaction: Content in the main view changes based on the career selected from the sidebar navigation. Key skills or terms are highlighted. -> Justification: This provides a clean and focused view, preventing information overload and allowing the user to absorb details about one area at a time.
+        - Report Info: Career Progression. -> Goal: Show typical career path. -> Viz/Presentation: Structured HTML/CSS diagram. -> Interaction: Static, clear visual representation of the hierarchy. -> Justification: A simple, non-interactive visual flow is sufficient and clear for representing a linear progression.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+            color: #333333;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 50vh;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e0e0e0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #22C762;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #1DAA54;
+        }
+        .nav-item.active {
+            background-color: #22C762;
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .nav-item.active:hover {
+             background-color: #1DAA54;
+        }
+        .bg-picpay-green { background-color: #22C762; }
+        .text-picpay-green { color: #22C762; }
+        .border-picpay-green { border-color: #22C762; }
+        .ring-picpay-green { --tw-ring-color: #22C762; }
+    </style>
+</head>
+<body class="antialiased">
+    <div class="flex flex-col md:flex-row min-h-screen">
+        <aside id="sidebar" class="w-full md:w-64 lg:w-72 bg-white p-4 md:p-6 transition-all duration-300 md:h-screen md:sticky md:top-0 shadow-lg">
+            <h1 class="text-xl lg:text-2xl font-bold text-gray-800 mb-2">Carreiras em</h1>
+            <h2 class="text-2xl lg:text-3xl font-bold text-picpay-green mb-6">Mercado Financeiro</h2>
+            <nav id="career-nav" class="space-y-2">
+            </nav>
+        </aside>
+
+        <main class="flex-1 p-4 md:p-8 lg:p-10 overflow-y-auto">
+            <div id="content-area">
+                <section id="welcome-section" class="mb-12">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-4">Explore o Mercado Financeiro Brasileiro</h2>
+                    <p class="text-lg text-gray-600 leading-relaxed">
+                        Bem-vindo ao Guia Interativo de Carreiras no Mercado Financeiro. Esta ferramenta foi criada para ajudar estudantes e jovens profissionais a navegar pelas complexidades das diversas áreas de finanças em São Paulo. Selecione uma carreira na barra lateral para ver uma análise detalhada ou utilize os gráficos comparativos abaixo para analisar e contrastar diferentes perfis de carreira, remuneração e estilos de vida. O objetivo é fornecer insights claros e práticos para que você possa tomar decisões mais informadas sobre seu futuro profissional.
+                    </p>
+                </section>
+                
+                <section id="comparison-section" class="mb-12">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">Análise Comparativa</h2>
+                    <div class="bg-white rounded-2xl p-6 shadow-md mb-8">
+                        <h3 class="text-xl font-semibold mb-4 text-center text-gray-800">Comparativo de Remuneração Anual (Base + Bônus)</h3>
+                        <div class="chart-container" style="max-height: 450px; height: 60vh;">
+                            <canvas id="salaryChart"></canvas>
+                        </div>
+                        <div class="flex justify-center mt-4">
+                            <select id="seniority-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 ring-picpay-green">
+                                <option value="0">Analista Júnior (1-2 anos)</option>
+                                <option value="1">Analista Pleno (3-5 anos)</option>
+                                <option value="2">Analista Sênior (5+ anos)</option>
+                                <option value="3">VP / Diretor</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-6 shadow-md">
+                        <h3 class="text-xl font-semibold mb-4 text-center text-gray-800">Perfil da Carreira: Competitividade, Carga Horária e Remuneração</h3>
+                         <div class="chart-container" style="max-height: 450px; height: 60vh;">
+                            <canvas id="profileChart"></canvas>
+                        </div>
+                        <div id="profile-checkboxes" class="flex flex-wrap justify-center gap-x-6 gap-y-2 mt-4">
+                        </div>
+                    </div>
+                </section>
+
+                <section id="details-section" class="hidden">
+                </section>
+            </div>
+        </main>
+    </div>
+
+<script>
+const careerData = {
+    "ib": {
+        id: "ib", name: "Investment Banking", icon: "💼",
+        overview: "O Banco de Investimentos assessora empresas em operações de fusões e aquisições (M&A), emissões de ações (IPOs) e dívidas. O dia a dia de um júnior é intenso, focado em modelagem financeira, valuation, produção de apresentações (pitchbooks) e análise de dados.",
+        education: { courses: "Administração, Economia, Engenharia, Contabilidade.", schools: "USP, FGV, Insper, ITA, Unicamp, PUC-Rio." },
+        entry: { difficulty: "Extremamente Alto", profile: "Perfil analítico, resiliente e com forte capacidade de trabalho sob pressão. Essencial ter Excel avançado e modelagem financeira. Ligas de mercado financeiro e estágios prévios são diferenciais.", certifications: "CFA é altamente valorizado." },
+        salary: [
+            { level: "Analista Júnior", base_monthly: { min: 9000, max: 15000 }, bonus_annual: { min: 70000, max: 120000 } },
+            { level: "Analista Pleno", base_monthly: { min: 16000, max: 25000 }, bonus_annual: { min: 150000, max: 300000 } },
+            { level: "Analista Sênior", base_monthly: { min: 22000, max: 35000 }, bonus_annual: { min: 250000, max: 450000 } },
+            { level: "VP / Diretor", base_monthly: { min: 30000, max: 60000 }, bonus_annual: { min: 450000, max: 2000000 } }
+        ],
+        culture: { type: "Agressiva e competitiva. Foco extremo em resultados.", hours: "80-100 horas/semana." },
+        career: { path: "Analista -> Associado -> VP -> Diretor -> MD.", exits: "Private Equity, Venture Capital, Hedge Funds, Finanças Corporativas." }
+    },
+    "equity_research": {
+        id: "equity_research", name: "Equity Research", icon: "📊",
+        overview: "Analisa empresas de capital aberto para produzir relatórios e recomendações de investimento (compra, venda ou manutenção de ações). Um júnior atualiza modelos financeiros, lê notícias e ajuda na redação de relatórios.",
+        education: { courses: "Economia, Administração, Engenharia, Contabilidade.", schools: "USP, FGV, Insper, Unicamp." },
+        entry: { difficulty: "Muito Alto", profile: "Curiosidade intelectual, paixão por análise de negócios e excelente comunicação escrita. Modelagem financeira (DCF) e análise contábil são cruciais.", certifications: "CFA é quase um pré-requisito para progressão. CNPI é obrigatório." },
+        salary: [
+            { level: "Analista Júnior", base_monthly: { min: 8000, max: 13000 }, bonus_annual: { min: 50000, max: 100000 } },
+            { level: "Analista Pleno", base_monthly: { min: 13000, max: 20000 }, bonus_annual: { min: 100000, max: 200000 } },
+            { level: "Analista Sênior", base_monthly: { min: 18000, max: 28000 }, bonus_annual: { min: 180000, max: 350000 } },
+            { level: "VP / Diretor", base_monthly: { min: 25000, max: 40000 }, bonus_annual: { min: 300000, max: 1000000 } }
+        ],
+        culture: { type: "Acadêmica e meritocrática. O valor está na qualidade da análise.", hours: "60-75 horas/semana." },
+        career: { path: "Analista -> Analista Sênior -> Chefe de Setor.", exits: "Asset Management, Hedge Funds, Relações com Investidores (RI)." }
+    },
+    "vc": {
+        id: "vc", name: "Venture Capital", icon: "🚀",
+        overview: "Investe em startups e empresas em estágio inicial com alto potencial de crescimento. O trabalho envolve prospecção de novas empresas (deal sourcing), análise de modelos de negócio, due diligence e suporte às empresas do portfólio.",
+        education: { courses: "Administração, Economia, Engenharia. Background em tecnologia é um diferencial.", schools: "FGV, Insper, USP, ITA." },
+        entry: { difficulty: "Muito Alto", profile: "Perfil dinâmico, com ótima rede de contatos. A entrada direta é rara; muitos vêm de IB, consultoria ou foram fundadores de startups.", certifications: "Experiência prática é mais valorizada que certificações." },
+        salary: [
+            { level: "Analista Júnior", base_monthly: { min: 9000, max: 14000 }, bonus_annual: { min: 50000, max: 110000 } },
+            { level: "Analista Pleno", base_monthly: { min: 15000, max: 23000 }, bonus_annual: { min: 120000, max: 250000 } },
+            { level: "Analista Sênior", base_monthly: { min: 20000, max: 30000 }, bonus_annual: { min: 200000, max: 400000 } },
+            { level: "VP / Diretor", base_monthly: { min: 28000, max: 50000 }, bonus_annual: { min: 350000, max: 1500000 } }
+        ],
+        culture: { type: "Colaborativa e empreendedora. Menos formal que bancos.", hours: "55-70 horas/semana." },
+        career: { path: "Analista -> Associado -> Principal -> Sócio (Partner).", exits: "Liderança em startups (CFO, COO), empreender, outros VCs/PEs." }
+    },
+    "pe": {
+        id: "pe", name: "Private Equity", icon: "🏛️",
+        overview: "Compra participações majoritárias em empresas maduras para reestruturá-las e vendê-las com lucro. O trabalho é similar ao de IB, com foco em due diligence, modelagem (LBO) e gestão ativa das empresas.",
+        education: { courses: "Administração, Economia, Engenharia.", schools: "As mesmas de IB: USP, FGV, Insper, ITA." },
+        entry: { difficulty: "Extremamente Alto", profile: "A porta de entrada é após 2-3 anos em IB ou consultoria estratégica. Exige as mesmas habilidades de IB, mas com mentalidade de dono.", certifications: "CFA é muito bem visto." },
+        salary: [
+            { level: "Analista Júnior", base_monthly: { min: 13000, max: 20000 }, bonus_annual: { min: 90000, max: 160000 } },
+            { level: "Analista Pleno", base_monthly: { min: 20000, max: 30000 }, bonus_annual: { min: 200000, max: 400000 } },
+            { level: "Analista Sênior", base_monthly: { min: 28000, max: 45000 }, bonus_annual: { min: 300000, max: 600000 } },
+            { level: "VP / Diretor", base_monthly: { min: 40000, max: 80000 }, bonus_annual: { min: 500000, max: 3000000 } }
+        ],
+        culture: { type: "Altamente analítica e exigente. Equipes enxutas.", hours: "70-90 horas/semana." },
+        career: { path: "Analista -> Associado -> VP -> Diretor -> Sócio.", exits: "Posições C-level nas empresas do portfólio, Hedge Funds, fundar gestora." }
+    },
+    "asset_management": {
+        id: "asset_management", name: "Asset Management", icon: "🏦",
+        overview: "Gerencia fundos de investimento (ações, renda fixa, etc). O trabalho envolve análise macro e de ativos, construção de portfólios e monitoramento de posições.",
+        education: { courses: "Economia, Engenharia, Administração, Física, Matemática.", schools: "USP, FGV, Insper, ITA, Unicamp, PUC-Rio." },
+        entry: { difficulty: "Muito Alto", profile: "Perfil analítico, raciocínio lógico e paixão por mercados. Conhecimentos de estatística e programação (Python) são cada vez mais importantes.", certifications: "CFA é o padrão-ouro. CGA é necessário para ser gestor." },
+        salary: [
+            { level: "Analista Júnior", base_monthly: { min: 8000, max: 12000 }, bonus_annual: { min: 40000, max: 90000 } },
+            { level: "Analista Pleno", base_monthly: { min: 12000, max: 20000 }, bonus_annual: { min: 100000, max: 200000 } },
+            { level: "Analista Sênior", base_monthly: { min: 18000, max: 30000 }, bonus_annual: { min: 180000, max: 400000 } },
+            { level: "VP / Diretor", base_monthly: { min: 28000, max: 60000 }, bonus_annual: { min: 300000, max: 2500000 } }
+        ],
+        culture: { type: "Intelectual, competitiva e meritocrática.", hours: "60-70 horas/semana." },
+        career: { path: "Analista -> Gestor de Portfólio -> Sócio/CIO.", exits: "Hedge Funds, Wealth Management, fundar gestora." }
+    },
+    "hedge_funds": {
+        id: "hedge_funds", name: "Hedge Funds", icon: "♟️",
+        overview: "Gestoras que utilizam estratégias complexas e flexíveis para buscar retornos absolutos. Similar ao Asset Management, mas com maior pressão por resultados de curto prazo.",
+        education: { courses: "Engenharia, Computação, Física, Matemática, Economia.", schools: "ITA, IME, USP, Unicamp, FGV." },
+        entry: { difficulty: "Extremamente Alto", profile: "Capacidade analítica excepcional, criatividade e controle emocional. Geralmente contratam profissionais com experiência prévia.", certifications: "CFA, CGA." },
+        salary: [
+            { level: "Analista Júnior", base_monthly: { min: 10000, max: 18000 }, bonus_annual: { min: 80000, max: 150000 } },
+            { level: "Analista Pleno", base_monthly: { min: 18000, max: 30000 }, bonus_annual: { min: 180000, max: 350000 } },
+            { level: "Analista Sênior", base_monthly: { min: 25000, max: 50000 }, bonus_annual: { min: 300000, max: 1000000 } },
+            { level: "VP / Diretor", base_monthly: { min: 40000, max: 90000 }, bonus_annual: { min: 500000, max: 4000000 } }
+        ],
+        culture: { type: "Intensamente competitiva e de alta pressão.", hours: "65-80 horas/semana." },
+        career: { path: "Analista -> Gestor -> Sócio/CIO.", exits: "Fundar o próprio fundo, migrar para family offices." }
+    },
+    "trading": {
+        id: "trading", name: "Trading", icon: "💹",
+        overview: "Executa ordens de compra e venda de ativos financeiros. O dia a dia é dinâmico, exigindo decisões rápidas baseadas em fluxo de notícias, análise técnica e macroeconômica.",
+        education: { courses: "Engenharia, Economia, Administração, Estatística.", schools: "USP, Unicamp, FGV, Insper, ITA." },
+        entry: { difficulty: "Muito Alto", profile: "Raciocínio rápido, disciplina, controle emocional e alta tolerância ao risco. Habilidades quantitativas são fundamentais.", certifications: "PQO para operadores." },
+        salary: [
+            { level: "Analista Júnior", base_monthly: { min: 9000, max: 15000 }, bonus_annual: { min: 50000, max: 120000 } },
+            { level: "Analista Pleno", base_monthly: { min: 15000, max: 25000 }, bonus_annual: { min: 100000, max: 300000 } },
+            { level: "Analista Sênior", base_monthly: { min: 22000, max: 40000 }, bonus_annual: { min: 200000, max: 500000 } },
+            { level: "VP / Diretor", base_monthly: { min: 30000, max: 70000 }, bonus_annual: { min: 400000, max: 3000000 } }
+        ],
+        culture: { type: "Agressiva, de alta adrenalina. O feedback é instantâneo.", hours: "50-60 horas/semana." },
+        career: { path: "Trader Júnior -> Trader Pleno -> Trader Sênior -> Chefe de Mesa.", exits: "Asset Management, Hedge Funds." }
+    },
+    "quant": {
+        id: "quant", name: "Quantitative Analysis", icon: "🔬",
+        overview: "Desenvolve modelos matemáticos e algoritmos para precificação, gestão de risco e trading automatizado. Foco em pesquisa, programação (Python, C++) e análise estatística.",
+        education: { courses: "Computação, Estatística, Física, Matemática.", schools: "ITA, IME, USP, Unicamp." },
+        entry: { difficulty: "Extremamente Alto", profile: "Conhecimento profundo de cálculo, estatística e programação. Muitos profissionais com mestrado ou doutorado.", certifications: "Publicações acadêmicas e projetos valem mais." },
+        salary: [
+            { level: "Analista Júnior", base_monthly: { min: 10000, max: 16000 }, bonus_annual: { min: 60000, max: 140000 } },
+            { level: "Analista Pleno", base_monthly: { min: 16000, max: 28000 }, bonus_annual: { min: 150000, max: 300000 } },
+            { level: "Analista Sênior", base_monthly: { min: 25000, max: 45000 }, bonus_annual: { min: 250000, max: 600000 } },
+            { level: "VP / Diretor", base_monthly: { min: 35000, max: 70000 }, bonus_annual: { min: 400000, max: 3500000 } }
+        ],
+        culture: { type: "Acadêmica, intelectual e colaborativa. Similar a um laboratório.", hours: "50-65 horas/semana." },
+        career: { path: "Quant -> Quant Sênior -> Chefe de Pesquisa.", exits: "Hedge Funds quantitativos, Fintechs, Big Techs (Machine Learning)." }
+    },
+    "wealth_management": {
+        id: "wealth_management", name: "Wealth Management", icon: "🧑‍💼",
+        overview: "Presta assessoria financeira e de investimentos para indivíduos e famílias de alta renda. O trabalho combina gestão de portfólio com relacionamento com o cliente.",
+        education: { courses: "Administração, Economia, Relações Internacionais, Direito.", schools: "FGV, Insper, USP, PUC." },
+        entry: { difficulty: "Moderado a Alto", profile: "Excelentes habilidades de comunicação e relacionamento. Perfil comercial e focado no cliente.", certifications: "CPA-20 é o mínimo. CEA e CFP são os padrões de excelência." },
+        salary: [
+            { level: "Analista Júnior", base_monthly: { min: 6000, max: 9000 }, bonus_annual: { min: 20000, max: 50000 } },
+            { level: "Analista Pleno", base_monthly: { min: 9000, max: 15000 }, bonus_annual: { min: 40000, max: 100000 } },
+            { level: "Analista Sênior", base_monthly: { min: 14000, max: 22000 }, bonus_annual: { min: 80000, max: 200000 } },
+            { level: "VP / Diretor", base_monthly: { min: 20000, max: 35000 }, bonus_annual: { min: 150000, max: 600000 } }
+        ],
+        culture: { type: "Focada em relacionamento, formal e com ênfase em ética.", hours: "45-55 horas/semana." },
+        career: { path: "Assistente -> Banker Júnior -> Banker Sênior -> Head de Equipe.", exits: "Family Offices, Asset Management (distribuição), fundar escritório." }
+    },
+    "risk_management": {
+        id: "risk_management", name: "Risk Management", icon: "🛡️",
+        overview: "Identifica, analisa e mitiga os riscos financeiros (mercado, crédito, operacional) da instituição. Envolve criação de modelos, definição de limites e monitoramento.",
+        education: { courses: "Estatística, Economia, Engenharia, Atuária.", schools: "USP, Unicamp, FGV." },
+        entry: { difficulty: "Moderado a Alto", profile: "Perfil analítico, metódico e com atenção a detalhes. Habilidades quantitativas e conhecimento de regulação são importantes.", certifications: "FRM (Financial Risk Manager) é a principal." },
+        salary: [
+            { level: "Analista Júnior", base_monthly: { min: 6000, max: 9000 }, bonus_annual: { min: 15000, max: 30000 } },
+            { level: "Analista Pleno", base_monthly: { min: 9000, max: 14000 }, bonus_annual: { min: 30000, max: 80000 } },
+            { level: "Analista Sênior", base_monthly: { min: 13000, max: 20000 }, bonus_annual: { min: 50000, max: 150000 } },
+            { level: "VP / Diretor", base_monthly: { min: 18000, max: 30000 }, bonus_annual: { min: 100000, max: 350000 } }
+        ],
+        culture: { type: "Analítica, processual e mais conservadora.", hours: "45-55 horas/semana." },
+        career: { path: "Analista -> Especialista -> Gerente -> CRO.", exits: "Consultoria de risco, Compliance, Auditoria." }
+    },
+    "compliance": {
+        id: "compliance", name: "Compliance", icon: "⚖️",
+        overview: "Garante que a instituição opere em conformidade com as leis e regulamentos. Envolve monitorar transações, prevenir lavagem de dinheiro (AML) e treinar funcionários.",
+        education: { courses: "Direito, Administração, Economia, Relações Internacionais.", schools: "USP, FGV, Mackenzie, PUC." },
+        entry: { difficulty: "Moderado", profile: "Perfil ético, organizado, detalhista e com boa interpretação de normas. Conhecimento jurídico ou de regulação é um diferencial.", certifications: "Certificações em AML (Anti-Money Laundering) são valorizadas." },
+        salary: [
+            { level: "Analista Júnior", base_monthly: { min: 5000, max: 8000 }, bonus_annual: { min: 10000, max: 25000 } },
+            { level: "Analista Pleno", base_monthly: { min: 8000, max: 13000 }, bonus_annual: { min: 20000, max: 60000 } },
+            { level: "Analista Sênior", base_monthly: { min: 12000, max: 18000 }, bonus_annual: { min: 40000, max: 120000 } },
+            { level: "VP / Diretor", base_monthly: { min: 16000, max: 28000 }, bonus_annual: { min: 100000, max: 300000 } }
+        ],
+        culture: { type: "Processual, regulatória e avessa a riscos.", hours: "45-55 horas/semana." },
+        career: { path: "Analista -> Especialista -> Gerente -> CCO.", exits: "Escritórios de advocacia, consultorias." }
+    },
+    "corporate_finance": {
+        id: "corporate_finance", name: "Corporate Finance / FP&A", icon: "🏢",
+        overview: "Trabalha dentro de empresas (não financeiras) cuidando do planejamento financeiro, orçamento, análise de resultados e projetos. FP&A (Financial Planning & Analysis) dá suporte à tomada de decisão.",
+        education: { courses: "Administração, Contabilidade, Economia, Engenharia.", schools: "Boas universidades em geral. FGV, USP, Insper são fortes." },
+        entry: { difficulty: "Moderado", profile: "Perfil analítico, com boa visão de negócio. Essencial dominar Excel e ter sólidos conhecimentos de contabilidade. Boa comunicação para interagir com outras áreas.", certifications: "Certificações de gestão podem ser úteis." },
+        salary: [
+            { level: "Analista Júnior", base_monthly: { min: 6000, max: 8000 }, bonus_annual: { min: 10000, max: 20000 } },
+            { level: "Analista Pleno", base_monthly: { min: 8000, max: 12000 }, bonus_annual: { min: 20000, max: 50000 } },
+            { level: "Analista Sênior", base_monthly: { min: 11000, max: 16000 }, bonus_annual: { min: 40000, max: 100000 } },
+            { level: "VP / Diretor", base_monthly: { min: 15000, max: 25000 }, bonus_annual: { min: 80000, max: 250000 } }
+        ],
+        culture: { type: "Colaborativa e focada no negócio da empresa.", hours: "45-55 horas/semana." },
+        career: { path: "Analista -> Coordenador -> Gerente -> CFO.", exits: "Relações com Investidores (RI), Tesouraria, Controladoria." }
+    }
+};
+
+
+document.addEventListener('DOMContentLoaded', function() {
+    const nav = document.getElementById('career-nav');
+    const contentArea = document.getElementById('details-section');
+    const welcomeSection = document.getElementById('welcome-section');
+    const comparisonSection = document.getElementById('comparison-section');
+    let salaryChart, profileChart;
+
+    function formatCurrency(value, type) {
+        if (type === 'monthly') {
+            return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + '/mês';
+        }
+        return (value / 1000).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 }).replace("R$", "R$ ") + "k/ano";
+    }
+
+    function createDetailsHTML(data) {
+        return `
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center"><span class="text-4xl mr-4">${data.icon}</span> ${data.name}</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-2xl shadow-md">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3 border-b-2 border-gray-200 pb-2">🎯 Visão Geral e Dia a Dia</h3>
+                    <p class="text-gray-600">${data.overview}</p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-2xl shadow-md">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3 border-b-2 border-gray-200 pb-2">🎓 Formação Recomendada</h3>
+                    <p class="text-gray-600"><strong class="font-semibold">Cursos:</strong> ${data.education.courses}</p>
+                    <p class="text-gray-600"><strong class="font-semibold">Universidades Alvo:</strong> ${data.education.schools}</p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-2xl shadow-md">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3 border-b-2 border-gray-200 pb-2">🚧 Dificuldade e Competitividade</h3>
+                     <p class="text-gray-600"><strong class="font-semibold">Nível de Entrada:</strong> ${data.entry.difficulty}</p>
+                    <p class="text-gray-600"><strong class="font-semibold">Perfil Procurado:</strong> ${data.entry.profile}</p>
+                    <p class="text-gray-600"><strong class="font-semibold">Certificações Chave:</strong> ${data.entry.certifications}</p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-2xl shadow-md">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3 border-b-2 border-gray-200 pb-2">💰 Estrutura de Remuneração</h3>
+                    <ul class="space-y-3">
+                        ${data.salary.map(s => `
+                            <li>
+                                <strong class="font-semibold text-gray-700">${s.level}:</strong>
+                                <div class="text-sm text-gray-600 ml-2">
+                                    <p><strong>Salário:</strong> ${formatCurrency(s.base_monthly.min, 'monthly')} - ${formatCurrency(s.base_monthly.max, 'monthly')}</p>
+                                    <p><strong>Bônus:</strong> ${formatCurrency(s.bonus_annual.min, 'annual')} - ${formatCurrency(s.bonus_annual.max, 'annual')}</p>
+                                </div>
+                            </li>`).join('')}
+                    </ul>
+                </div>
+                
+                <div class="bg-white p-6 rounded-2xl shadow-md">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3 border-b-2 border-gray-200 pb-2">⚖️ Cultura e Work-Life Balance</h3>
+                    <p class="text-gray-600"><strong class="font-semibold">Cultura:</strong> ${data.culture.type}</p>
+                    <p class="text-gray-600"><strong class="font-semibold">Carga Horária Semanal:</strong> ${data.culture.hours}</p>
+                </div>
+                
+                <div class="bg-white p-6 rounded-2xl shadow-md">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3 border-b-2 border-gray-200 pb-2">🚀 Trajetória e Oportunidades</h3>
+                    <p class="text-gray-600"><strong class="font-semibold">Progressão de Carreira:</strong> ${data.career.path}</p>
+                    <p class="text-gray-600"><strong class="font-semibold">Oportunidades de Saída:</strong> ${data.career.exits}</p>
+                </div>
+            </div>
+        `;
+    }
+    
+    Object.values(careerData).forEach(career => {
+        const link = document.createElement('a');
+        link.href = `#${career.id}`;
+        link.className = 'nav-item flex items-center text-gray-700 px-4 py-2 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors duration-200';
+        link.dataset.id = career.id;
+        link.innerHTML = `<span class="mr-3">${career.icon}</span> <span>${career.name}</span>`;
+        nav.appendChild(link);
+
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            link.classList.add('active');
+            welcomeSection.classList.add('hidden');
+            comparisonSection.classList.add('hidden');
+            contentArea.innerHTML = createDetailsHTML(career);
+            contentArea.classList.remove('hidden');
+            window.scrollTo(0, 0);
+        });
+    });
+
+    const seniorityFilter = document.getElementById('seniority-filter');
+    const picpayPalette = {
+        green: '#22C762',
+        darkGreen: '#1DAA54',
+        lightGray: '#B2B2B2',
+        darkGray: '#6A6A6A'
+    };
+    
+    function updateSalaryChart() {
+        const selectedSeniorityIndex = seniorityFilter.value;
+        const labels = Object.values(careerData).map(c => c.name);
+        
+        const baseData = Object.values(careerData).map(c => {
+            const levelData = c.salary[selectedSeniorityIndex];
+            return [levelData.base_monthly.min * 12, levelData.base_monthly.max * 12];
+        });
+        const bonusData = Object.values(careerData).map(c => {
+            const levelData = c.salary[selectedSeniorityIndex];
+            return [levelData.bonus_annual.min, levelData.bonus_annual.max];
+        });
+
+        salaryChart.data.labels = labels;
+        salaryChart.data.datasets[0].data = baseData;
+        salaryChart.data.datasets[1].data = bonusData;
+        salaryChart.update();
+    }
+    
+    function renderSalaryChart() {
+        const ctx = document.getElementById('salaryChart').getContext('2d');
+        salaryChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Salário Base Anual',
+                    data: [],
+                    backgroundColor: picpayPalette.darkGray,
+                    borderSkipped: false,
+                }, {
+                    label: 'Bônus Anual',
+                    data: [],
+                    backgroundColor: picpayPalette.green,
+                    borderSkipped: false,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                scales: {
+                    x: {
+                        stacked: true,
+                        ticks: {
+                           callback: (value) => (value / 1000) + 'k'
+                        }
+                    },
+                    y: {
+                        stacked: true
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const datasetLabel = context.dataset.label || '';
+                                const raw = context.raw;
+                                return `${datasetLabel}: ${formatCurrency(raw[0], 'annual')} - ${formatCurrency(raw[1], 'annual')}`;
+                            }
+                        }
+                    },
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+        updateSalaryChart();
+    }
+    
+    seniorityFilter.addEventListener('change', updateSalaryChart);
+
+    function renderProfileChart() {
+        const ctx = document.getElementById('profileChart').getContext('2d');
+        const checkboxesContainer = document.getElementById('profile-checkboxes');
+        
+        const chartColors = ['#22C762', '#333333', '#00A4C9', '#F27D16', '#8E44AD', '#2C3E50', '#7F8C8D', '#C0392B', '#27AE60', '#2980B9', '#F39C12', '#D35400'];
+
+        const difficultyMapping = { "Moderado": 1, "Moderado a Alto": 2, "Muito Alto": 3, "Extremamente Alto": 4 };
+
+        const getChartData = (careerId) => {
+            const data = careerData[careerId];
+            const difficulty = difficultyMapping[data.entry.difficulty] || 0;
+            const hours = parseInt(data.culture.hours.split('-')[0]); 
+            const salaryData = data.salary[0];
+            const totalComp = salaryData.base_monthly.max * 12 + salaryData.bonus_annual.max;
+            return [difficulty, hours, totalComp];
+        };
+
+        const createDataset = (careerId, index) => ({
+            label: careerData[careerId].name,
+            data: getChartData(careerId),
+            backgroundColor: chartColors[index % chartColors.length] + '33', 
+            borderColor: chartColors[index % chartColors.length],
+            pointBackgroundColor: chartColors[index % chartColors.length],
+        });
+        
+        profileChart = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['Dificuldade de Entrada', 'Carga Horária (min)', 'Remuneração Total Potencial (Jr)'],
+                datasets: []
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { r: { suggestedMin: 0, ticks: { display: false }, pointLabels: { font: { size: 12 } } } },
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+        
+        Object.keys(careerData).forEach(id => {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex items-center';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.id = `check-${id}`;
+            checkbox.value = id;
+            checkbox.className = 'h-4 w-4 rounded border-gray-300 text-picpay-green focus:ring-picpay-green';
+            if (['ib', 'pe', 'equity_research', 'corporate_finance'].includes(id)) checkbox.checked = true;
+            const label = document.createElement('label');
+            label.htmlFor = `check-${id}`;
+            label.textContent = careerData[id].name;
+            label.className = 'ml-2 text-sm text-gray-700';
+            wrapper.appendChild(checkbox);
+            wrapper.appendChild(label);
+            checkboxesContainer.appendChild(wrapper);
+        });
+
+        function updateProfileChart() {
+            const checkedBoxes = checkboxesContainer.querySelectorAll('input[type=checkbox]:checked');
+            const selectedIds = Array.from(checkedBoxes).map(cb => cb.value);
+            profileChart.data.datasets = selectedIds.map((id, index) => createDataset(id, index));
+            profileChart.update();
+        }
+
+        checkboxesContainer.addEventListener('change', updateProfileChart);
+        updateProfileChart();
+    }
+    
+    renderSalaryChart();
+    renderProfileChart();
+});
+</script>
+</body>
+</html>
+
